@@ -172,6 +172,18 @@
                         </div>
                     </div>
 
+                    <!-- 新增：今日最多人的象限卡片 -->
+                    <div class="bg-white p-6 rounded-3xl shadow-sm border border-slate-100">
+                        <p class="text-xs text-slate-400 font-bold tracking-widest uppercase mb-2 flex items-center gap-1.5">
+                            <i data-lucide="pie-chart" class="w-3.5 h-3.5 text-indigo-500"></i> 今日最多人的象限
+                        </p>
+                        <div class="flex items-center gap-3">
+                            <div id="top-quad-dot" class="w-4 h-4 rounded-full bg-slate-200 shrink-0"></div>
+                            <h3 id="top-quad-text" class="text-xl font-black text-slate-800">尚無今日資料</h3>
+                        </div>
+                        <p id="top-quad-sub" class="text-xs text-slate-500 mt-1.5">今日累積 0 筆打卡紀錄</p>
+                    </div>
+
                     <div class="bg-white p-6 rounded-3xl shadow-sm border border-slate-100 flex-1 space-y-4">
                         <h3 class="font-bold text-slate-800 text-sm flex items-center gap-2">
                             <i data-lucide="info" class="w-4 h-4 text-indigo-500"></i>
@@ -201,11 +213,16 @@
 
             <!-- 最新動態列表 -->
             <div class="bg-white rounded-3xl shadow-sm border border-slate-100 overflow-hidden">
-                <div class="p-6 bg-slate-50/80 border-b border-slate-100 flex justify-between items-center">
-                    <h3 class="font-bold text-slate-800">最新打卡動態流</h3>
-                    <span class="text-[11px] bg-emerald-100 text-emerald-700 px-3 py-1 rounded-full font-bold flex items-center gap-1.5">
-                        <span class="w-2 h-2 rounded-full bg-emerald-500 animate-ping"></span> 即時同步中
-                    </span>
+                <div class="p-6 bg-slate-50/80 border-b border-slate-100 flex flex-wrap justify-between items-center gap-3">
+                    <div class="flex items-center gap-3">
+                        <h3 class="font-bold text-slate-800">最新打卡動態流</h3>
+                        <span class="text-[11px] bg-emerald-100 text-emerald-700 px-3 py-1 rounded-full font-bold flex items-center gap-1.5">
+                            <span class="w-2 h-2 rounded-full bg-emerald-500 animate-ping"></span> 即時同步中
+                        </span>
+                    </div>
+                    <button onclick="exportToCSV()" class="bg-white border border-slate-200 hover:bg-slate-100 text-slate-700 px-4 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 shadow-sm transition-all active:scale-95">
+                        <i data-lucide="download" class="w-4 h-4 text-indigo-600"></i> 匯出 CSV 報表
+                    </button>
                 </div>
                 <div class="max-h-[380px] overflow-y-auto">
                     <table class="w-full text-left border-collapse">
@@ -510,6 +527,41 @@
                 document.getElementById('top-mood-text').textContent = top;
             }
 
+            // 計算今日最多人的象限
+            const todayStr = new Date().toDateString();
+            const todayItems = moodHistory.filter(item => {
+                if (!item.timestamp?.seconds) return true; // 剛送出尚未寫入伺服器時間戳記時算今日
+                return new Date(item.timestamp.seconds * 1000).toDateString() === todayStr;
+            });
+
+            const quadDot = document.getElementById('top-quad-dot');
+            const quadText = document.getElementById('top-quad-text');
+            const quadSub = document.getElementById('top-quad-sub');
+
+            if (todayItems.length === 0) {
+                quadDot.className = "w-4 h-4 rounded-full bg-slate-200 shrink-0";
+                quadText.textContent = "尚無今日資料";
+                quadSub.textContent = "今日累積 0 筆打卡紀錄";
+            } else {
+                const quadCounts = { yellow: 0, red: 0, blue: 0, green: 0 };
+                todayItems.forEach(item => {
+                    const info = getQuadrantInfo(item.x ?? 0, item.y ?? 0);
+                    quadCounts[info.key] = (quadCounts[info.key] || 0) + 1;
+                });
+                const topQuadKey = Object.entries(quadCounts).sort((a, b) => b[1] - a[1])[0][0];
+                const topQuadCount = quadCounts[topQuadKey];
+                const quadMeta = {
+                    yellow: { name: '黃色象限 (愉快・高活力)', dot: 'bg-yellow-400' },
+                    red: { name: '紅色象限 (不悅・高活力)', dot: 'bg-red-400' },
+                    blue: { name: '藍色象限 (不悅・低活力)', dot: 'bg-blue-400' },
+                    green: { name: '綠色象限 (愉快・低活力)', dot: 'bg-emerald-400' }
+                }[topQuadKey];
+
+                quadDot.className = `w-4 h-4 rounded-full ${quadMeta.dot} shrink-0 shadow-sm`;
+                quadText.textContent = quadMeta.name;
+                quadSub.textContent = `今日共 ${todayItems.length} 筆，佔 ${topQuadCount} 筆 (${Math.round((topQuadCount / todayItems.length) * 100)}%)`;
+            }
+
             // 更新最新動態表格
             const tbody = document.getElementById('history-table-body');
             if (moodHistory.length === 0) {
@@ -790,6 +842,46 @@
             document.execCommand('copy');
             document.body.removeChild(textArea);
             showToast("分享連結已複製到剪貼簿！");
+        };
+
+        // 匯出為 CSV 檔案 (含 UTF-8 BOM 確保 Excel 開啟不亂碼)
+        window.exportToCSV = () => {
+            if (moodHistory.length === 0) {
+                showToast("目前沒有資料可以匯出");
+                return;
+            }
+
+            const headers = ['打卡時間', '活動房間', '所屬象限', '情緒詞彙', '愉悅度(X)', '活力度(Y)', '補充原因'];
+            const rows = moodHistory.map(item => {
+                const dateStr = item.timestamp?.seconds
+                    ? new Date(item.timestamp.seconds * 1000).toLocaleString('zh-TW', { hour12: false })
+                    : new Date().toLocaleString('zh-TW', { hour12: false });
+                const quadLabel = getQuadrantInfo(item.x ?? 0, item.y ?? 0).label;
+                const safeWord = `"${(item.word || '').replace(/"/g, '""')}"`;
+                const safeNote = `"${(item.note || '').replace(/"/g, '""')}"`;
+                return [
+                    `"${dateStr}"`,
+                    `"${currentRoomId}"`,
+                    `"${quadLabel}"`,
+                    safeWord,
+                    item.x ?? 0,
+                    item.y ?? 0,
+                    safeNote
+                ].join(',');
+            });
+
+            const csvContent = '\uFEFF' + [headers.join(','), ...rows].join('\n');
+            const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            const todayTag = new Date().toISOString().slice(0, 10);
+            link.href = url;
+            link.setAttribute('download', `SEL情緒打卡紀錄_${currentRoomId}_${todayTag}.csv`);
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            URL.revokeObjectURL(url);
+            showToast("CSV 報表已成功下載！");
         };
 
         // 啟動初始化
