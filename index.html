@@ -39,17 +39,17 @@
             <div>
                 <div class="flex items-center gap-2">
                     <h1 class="text-lg font-black text-slate-800 leading-none">SEL 即時情緒看板</h1>
-                    <span id="header-room-badge" class="bg-indigo-100 text-indigo-700 text-[11px] px-2.5 py-0.5 rounded-full font-bold">房間: DEFAULT_ROOM</span>
+                    <span id="header-room-badge" class="bg-indigo-100 text-indigo-700 text-[11px] px-2.5 py-0.5 rounded-full font-bold">房間: SEL_ROOM</span>
                 </div>
-                <p class="text-[11px] text-slate-400 mt-1">Mood Meter 社會情緒學習互動系統</p>
-            </div>
-        </div>
-        <nav class="flex gap-2">
-            <button id="tab-checkin" onclick="switchTab('checkin')" class="flex items-center gap-1.5 px-4 py-2 rounded-full text-sm font-bold transition-all bg-indigo-600 text-white shadow-md">
+        <nav class="flex gap-1.5 sm:gap-2">
+            <button id="tab-checkin" onclick="switchTab('checkin')" class="flex items-center gap-1.5 px-3 sm:px-4 py-2 rounded-full text-xs sm:text-sm font-bold transition-all bg-indigo-600 text-white shadow-md">
                 <i data-lucide="plus-circle" class="w-4 h-4"></i> 我要打卡
             </button>
-            <button id="tab-dashboard" onclick="switchTab('dashboard')" class="flex items-center gap-1.5 px-4 py-2 rounded-full text-sm font-bold transition-all text-slate-500 hover:bg-slate-100">
+            <button id="tab-dashboard" onclick="switchTab('dashboard')" class="flex items-center gap-1.5 px-3 sm:px-4 py-2 rounded-full text-xs sm:text-sm font-bold transition-all text-slate-500 hover:bg-slate-100">
                 <i data-lucide="layout-dashboard" class="w-4 h-4"></i> 即時看板
+            </button>
+            <button id="tab-tracking" onclick="switchTab('tracking')" class="flex items-center gap-1.5 px-3 sm:px-4 py-2 rounded-full text-xs sm:text-sm font-bold transition-all text-slate-500 hover:bg-slate-100">
+                <i data-lucide="trending-up" class="w-4 h-4"></i> 學期追蹤
             </button>
         </nav>
     </header>
@@ -108,9 +108,35 @@
                 </div>
 
                 <!-- 右側：詞彙選擇與筆記 -->
-                <div class="bg-white p-6 sm:p-8 rounded-3xl shadow-sm border border-slate-100 space-y-6">
+                <div class="bg-white p-6 sm:p-8 rounded-3xl shadow-sm border border-slate-100 space-y-5">
+                    <!-- 學生身分識別區塊 (方案 A) -->
+                    <div class="bg-indigo-50/70 p-4 rounded-2xl border border-indigo-100 space-y-3">
+                        <div class="flex justify-between items-center">
+                            <h3 class="text-xs font-bold text-indigo-800 uppercase tracking-wider flex items-center gap-1.5">
+                                <i data-lucide="user-check" class="w-4 h-4"></i> 參與者資料 (自動記憶免重複輸入)
+                            </h3>
+                            <span class="text-[10px] text-indigo-500 font-medium">大螢幕預設匿名</span>
+                        </div>
+                        <div class="grid grid-cols-3 gap-2.5">
+                            <div>
+                                <label class="block text-[11px] font-bold text-slate-600 mb-1">班級 / 座號 *</label>
+                                <input id="student-id" type="text" placeholder="如: 10101" class="w-full px-3 py-2 rounded-xl bg-white border border-indigo-200 focus:ring-2 focus:ring-indigo-500 outline-none text-sm font-bold text-slate-800">
+                            </div>
+                            <div>
+                                <label class="block text-[11px] font-bold text-slate-600 mb-1">姓名 / 暱稱 *</label>
+                                <input id="student-name" type="text" placeholder="如: 王小明" class="w-full px-3 py-2 rounded-xl bg-white border border-indigo-200 focus:ring-2 focus:ring-indigo-500 outline-none text-sm font-bold text-slate-800">
+                            </div>
+                            <div>
+                                <label class="block text-[11px] font-bold text-slate-600 mb-1">打卡週次</label>
+                                <select id="week-select" class="w-full px-2.5 py-2 rounded-xl bg-white border border-indigo-200 focus:ring-2 focus:ring-indigo-500 outline-none text-sm font-bold text-indigo-700">
+                                    <!-- 由 JS 動態生成 W01 ~ W20 -->
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+
                     <div>
-                        <div class="flex justify-between items-center mb-4">
+                        <div class="flex justify-between items-center mb-3">
                             <h3 class="text-sm font-bold text-slate-500 uppercase tracking-widest">1. 選擇最貼切的情緒詞彙</h3>
                             <span id="selected-quadrant-badge" class="text-xs font-bold px-2.5 py-1 rounded-full bg-yellow-100 text-yellow-800">黃色象限 (愉快・高活力)</span>
                         </div>
@@ -220,9 +246,14 @@
                             <span class="w-2 h-2 rounded-full bg-emerald-500 animate-ping"></span> 即時同步中
                         </span>
                     </div>
-                    <button onclick="exportToCSV()" class="bg-white border border-slate-200 hover:bg-slate-100 text-slate-700 px-4 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 shadow-sm transition-all active:scale-95">
-                        <i data-lucide="download" class="w-4 h-4 text-indigo-600"></i> 匯出 CSV 報表
-                    </button>
+                    <div class="flex items-center gap-2">
+                        <button onclick="togglePrivacyMode()" id="privacy-toggle-btn" class="bg-white border border-slate-200 hover:bg-slate-100 text-slate-600 px-3.5 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 shadow-sm transition-all">
+                            <i data-lucide="eye-off" class="w-4 h-4 text-slate-400"></i> <span>匿名投影中</span>
+                        </button>
+                        <button onclick="exportToCSV()" class="bg-white border border-slate-200 hover:bg-slate-100 text-slate-700 px-4 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 shadow-sm transition-all active:scale-95">
+                            <i data-lucide="download" class="w-4 h-4 text-indigo-600"></i> 匯出 CSV 報表
+                        </button>
+                    </div>
                 </div>
                 <div class="max-h-[380px] overflow-y-auto">
                     <table class="w-full text-left border-collapse">
@@ -232,6 +263,81 @@
                             </tr>
                         </tbody>
                     </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- 視圖三：學生整學期情緒追蹤 (Semester Tracking View) -->
+        <div id="view-tracking" class="hidden space-y-8 animate-fade-in">
+            <div class="bg-white p-6 sm:p-8 rounded-3xl shadow-sm border border-slate-100">
+                <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 pb-6 border-b border-slate-100">
+                    <div>
+                        <h2 class="text-2xl font-black text-slate-800 flex items-center gap-2">
+                            <i data-lucide="trending-up" class="w-6 h-6 text-indigo-600"></i> 學生整學期每週情緒追蹤
+                        </h2>
+                        <p class="text-sm text-slate-500 mt-1">選擇或輸入學生學號，檢視其一學期（W01 ~ W20）的活力度與愉悅度變化曲線</p>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-2 w-full md:w-auto">
+                        <select id="track-student-select" onchange="onSelectTrackedStudent(this.value)" class="flex-1 md:w-56 px-4 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm font-bold text-slate-700 focus:ring-2 focus:ring-indigo-500 outline-none">
+                            <option value="">-- 選擇已打卡學生 --</option>
+                        </select>
+                        <input id="track-student-input" type="text" placeholder="或直接輸入學號查詢" oninput="renderStudentTracking(this.value)" class="flex-1 md:w-44 px-4 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm font-bold text-slate-700 focus:ring-2 focus:ring-indigo-500 outline-none">
+                    </div>
+                </div>
+
+                <!-- 追蹤統計摘要 -->
+                <div id="tracking-summary-cards" class="grid grid-cols-2 sm:grid-cols-4 gap-4 my-6">
+                    <div class="bg-slate-50 p-4 rounded-2xl border border-slate-100">
+                        <div class="text-xs text-slate-400 font-bold">查詢對象</div>
+                        <div id="track-info-name" class="text-lg font-black text-slate-800 mt-1">尚未選擇</div>
+                    </div>
+                    <div class="bg-slate-50 p-4 rounded-2xl border border-slate-100">
+                        <div class="text-xs text-slate-400 font-bold">累積打卡週數</div>
+                        <div id="track-info-count" class="text-lg font-black text-indigo-600 mt-1">0 筆</div>
+                    </div>
+                    <div class="bg-slate-50 p-4 rounded-2xl border border-slate-100">
+                        <div class="text-xs text-slate-400 font-bold">最常出現象限</div>
+                        <div id="track-info-quad" class="text-lg font-black text-slate-800 mt-1">--</div>
+                    </div>
+                    <div class="bg-slate-50 p-4 rounded-2xl border border-slate-100">
+                        <div class="text-xs text-slate-400 font-bold">最常出現情緒</div>
+                        <div id="track-info-word" class="text-lg font-black text-slate-800 mt-1">--</div>
+                    </div>
+                </div>
+
+                <!-- 學期折線趨勢圖 Canvas -->
+                <div class="bg-slate-50/70 p-4 sm:p-6 rounded-2xl border border-slate-200/80 mb-8">
+                    <div class="flex flex-wrap justify-between items-center gap-2 mb-4">
+                        <h3 class="text-sm font-bold text-slate-700">每週情緒雙軸變化趨勢圖（+5 為最高，-5 為最低）</h3>
+                        <div class="flex items-center gap-4 text-xs font-bold">
+                            <span class="flex items-center gap-1.5 text-amber-600"><span class="w-3 h-3 rounded-full bg-amber-400 inline-block"></span> 愉悅度 (Pleasantness)</span>
+                            <span class="flex items-center gap-1.5 text-indigo-600"><span class="w-3 h-3 rounded-full bg-indigo-500 inline-block"></span> 活力度 (Energy)</span>
+                        </div>
+                    </div>
+                    <div class="relative w-full h-[280px]" id="tracking-canvas-container">
+                        <canvas id="tracking-canvas" class="w-full h-full block"></canvas>
+                    </div>
+                </div>
+
+                <!-- 該生歷次打卡時間軸 -->
+                <div>
+                    <h3 class="text-sm font-bold text-slate-700 mb-3">歷週打卡明細紀錄</h3>
+                    <div class="overflow-x-auto border border-slate-100 rounded-2xl">
+                        <table class="w-full text-left border-collapse text-sm">
+                            <thead class="bg-slate-50 text-slate-500 text-xs uppercase">
+                                <tr>
+                                    <th class="px-5 py-3">週次</th>
+                                    <th class="px-5 py-3">日期時間</th>
+                                    <th class="px-5 py-3">情緒詞彙</th>
+                                    <th class="px-5 py-3">所屬象限</th>
+                                    <th class="px-5 py-3">心情筆記</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tracking-table-body" class="divide-y divide-slate-100">
+                                <tr><td colspan="5" class="px-5 py-10 text-center text-slate-400 italic">請先從上方選擇或輸入學生學號</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
                 </div>
             </div>
         </div>
@@ -332,6 +438,8 @@
         let currentShareUrl = window.location.href;
         let isEditingUrl = false;
         let canvasPoints = []; // 儲存畫布上每個點的螢幕座標以供滑鼠懸浮互動
+        let showStudentNames = false; // 教師模式開關：預設隱藏姓名保護隱私
+        let trackedStudentId = '';
 
         // 顯示提示訊息
         function showToast(msg) {
@@ -339,6 +447,28 @@
             toast.textContent = msg;
             toast.classList.remove('hidden');
             setTimeout(() => toast.classList.add('hidden'), 3000);
+        }
+
+        // 初始化週次選單與自動帶入已記憶的學生資料
+        function initStudentProfileAndWeeks() {
+            const weekSelect = document.getElementById('week-select');
+            for (let w = 1; w <= 20; w++) {
+                const wTag = `W${String(w).padStart(2, '0')}`;
+                const opt = document.createElement('option');
+                opt.value = wTag;
+                opt.textContent = `第 ${w} 週 (${wTag})`;
+                weekSelect.appendChild(opt);
+            }
+
+            // 讀取本機記憶的學號與姓名
+            try {
+                const savedId = localStorage.getItem('sel_student_id');
+                const savedName = localStorage.getItem('sel_student_name');
+                const savedWeek = localStorage.getItem('sel_last_week');
+                if (savedId) document.getElementById('student-id').value = savedId;
+                if (savedName) document.getElementById('student-name').value = savedName;
+                if (savedWeek) weekSelect.value = savedWeek;
+            } catch (e) { /* 忽略無痕模式限制 */ }
         }
 
         // 4. 初始化身份驗證與資料監聽
@@ -476,6 +606,16 @@
         // 6. 送出打卡資料至 Firebase
         window.submitMood = async () => {
             if (!selectedWord || !currentUser) return;
+            const studentIdVal = document.getElementById('student-id').value.trim();
+            const studentNameVal = document.getElementById('student-name').value.trim();
+            const weekVal = document.getElementById('week-select').value;
+
+            if (!studentIdVal || !studentNameVal) {
+                showToast("請先填寫「學號 / 座號」與「姓名」再送出喔！");
+                document.getElementById('student-id').focus();
+                return;
+            }
+
             const btn = document.getElementById('submit-btn');
             btn.disabled = true;
             btn.innerHTML = `<span>傳送中...</span>`;
@@ -483,10 +623,20 @@
             const noteText = document.getElementById('mood-note').value.trim();
             const quadInfo = getQuadrantInfo(selectedCoords.x, selectedCoords.y);
 
+            // 記憶學生身分於裝置中，下次免重複輸入
+            try {
+                localStorage.setItem('sel_student_id', studentIdVal);
+                localStorage.setItem('sel_student_name', studentNameVal);
+                localStorage.setItem('sel_last_week', weekVal);
+            } catch (e) {}
+
             try {
                 const moodCol = collection(db, 'artifacts', appId, 'public', 'data', currentRoomId);
                 await addDoc(moodCol, {
                     userId: currentUser.uid,
+                    studentId: studentIdVal,
+                    studentName: studentNameVal,
+                    week: weekVal,
                     word: selectedWord.name,
                     x: selectedCoords.x,
                     y: selectedCoords.y,
@@ -501,7 +651,7 @@
                 document.getElementById('mood-note').value = '';
                 renderWordButtons();
                 updateSubmitButton();
-                showToast("打卡成功！已同步至即時看板");
+                showToast(`${studentNameVal} (${weekVal}) 打卡成功！`);
                 switchTab('dashboard');
             } catch (err) {
                 console.error("儲存失敗:", err);
@@ -510,46 +660,63 @@
             }
         };
 
+        // 切換看板姓名顯示/隱藏 (保護大螢幕隱私)
+        window.togglePrivacyMode = () => {
+            showStudentNames = !showStudentNames;
+            const btn = document.getElementById('privacy-toggle-btn');
+            if (showStudentNames) {
+                btn.className = "bg-indigo-50 border border-indigo-200 text-indigo-700 px-3.5 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 shadow-sm transition-all";
+                btn.innerHTML = `<i data-lucide="eye" class="w-4 h-4 text-indigo-600"></i> <span>教師模式：顯示姓名</span>`;
+            } else {
+                btn.className = "bg-white border border-slate-200 hover:bg-slate-100 text-slate-600 px-3.5 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 shadow-sm transition-all";
+                btn.innerHTML = `<i data-lucide="eye-off" class="w-4 h-4 text-slate-400"></i> <span>匿名投影中</span>`;
+            }
+            lucide.createIcons();
+            updateDashboardUI();
+        };
+
         // 7. 更新即時看板與繪製 Canvas 四象限散佈圖
         function updateDashboardUI() {
             document.getElementById('dash-count-text').textContent = moodHistory.length;
             document.getElementById('sidebar-count-text').textContent = moodHistory.length;
+            updateStudentDropdown();
+            if (trackedStudentId) renderStudentTracking(trackedStudentId);
 
-            // 計算最普遍情緒
+            // 計算本場最普遍的心情詞彙
+            const topMoodEl = document.getElementById('top-mood-text');
             if (moodHistory.length === 0) {
-                document.getElementById('top-mood-text').textContent = "尚無資料";
+                topMoodEl.textContent = '尚無資料';
             } else {
-                const counts = moodHistory.reduce((acc, item) => {
-                    acc[item.word] = (acc[item.word] || 0) + 1;
-                    return acc;
-                }, {});
-                const top = Object.entries(counts).sort((a, b) => b[1] - a[1])[0][0];
-                document.getElementById('top-mood-text').textContent = top;
+                const counts = {};
+                moodHistory.forEach(item => {
+                    if (item.word) counts[item.word] = (counts[item.word] || 0) + 1;
+                });
+                const sortedWords = Object.entries(counts).sort((a, b) => b[1] - a[1]);
+                topMoodEl.textContent = sortedWords.length > 0 ? sortedWords[0][0] : '尚無資料';
             }
 
-            // 計算今日最多人的象限
-            const todayStr = new Date().toDateString();
-            const todayItems = moodHistory.filter(item => {
-                if (!item.timestamp?.seconds) return true; // 剛送出尚未寫入伺服器時間戳記時算今日
-                return new Date(item.timestamp.seconds * 1000).toDateString() === todayStr;
-            });
-
+            // 計算「今日最多人的象限」
             const quadDot = document.getElementById('top-quad-dot');
             const quadText = document.getElementById('top-quad-text');
             const quadSub = document.getElementById('top-quad-sub');
+            const todayStr = new Date().toDateString();
+
+            const todayItems = moodHistory.filter(item => {
+                if (!item.timestamp?.seconds) return true; // 剛送出尚未同步伺服器時間的算今日
+                return new Date(item.timestamp.seconds * 1000).toDateString() === todayStr;
+            });
 
             if (todayItems.length === 0) {
-                quadDot.className = "w-4 h-4 rounded-full bg-slate-200 shrink-0";
-                quadText.textContent = "尚無今日資料";
-                quadSub.textContent = "今日累積 0 筆打卡紀錄";
+                quadDot.className = 'w-4 h-4 rounded-full bg-slate-200 shrink-0';
+                quadText.textContent = '尚無今日資料';
+                quadSub.textContent = '今日累積 0 筆打卡紀錄';
             } else {
                 const quadCounts = { yellow: 0, red: 0, blue: 0, green: 0 };
                 todayItems.forEach(item => {
-                    const info = getQuadrantInfo(item.x ?? 0, item.y ?? 0);
-                    quadCounts[info.key] = (quadCounts[info.key] || 0) + 1;
+                    const qKey = getQuadrantInfo(item.x ?? 0, item.y ?? 0).key;
+                    quadCounts[qKey] = (quadCounts[qKey] || 0) + 1;
                 });
-                const topQuadKey = Object.entries(quadCounts).sort((a, b) => b[1] - a[1])[0][0];
-                const topQuadCount = quadCounts[topQuadKey];
+                const [topQuadKey, topQuadCount] = Object.entries(quadCounts).sort((a, b) => b[1] - a[1])[0];
                 const quadMeta = {
                     yellow: { name: '黃色象限 (愉快・高活力)', dot: 'bg-yellow-400' },
                     red: { name: '紅色象限 (不悅・高活力)', dot: 'bg-red-400' },
@@ -571,16 +738,22 @@
                     const timeStr = item.timestamp?.seconds 
                         ? new Date(item.timestamp.seconds * 1000).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) 
                         : '剛剛';
+                    const weekBadge = item.week ? `<span class="bg-slate-100 text-slate-600 text-[10px] px-1.5 py-0.5 rounded font-bold mr-1">${escapeHtml(item.week)}</span>` : '';
+                    const identityBadge = (showStudentNames && (item.studentId || item.studentName))
+                        ? `<span class="bg-indigo-50 text-indigo-700 text-[10px] px-2 py-0.5 rounded-full font-bold ml-1.5">${escapeHtml(item.studentId || '')} ${escapeHtml(item.studentName || '')}</span>`
+                        : '';
                     return `
                         <tr class="hover:bg-slate-50 transition-colors">
-                            <td class="px-6 py-4 w-48">
+                            <td class="px-6 py-4 w-64">
                                 <div class="flex items-center gap-3">
                                     <div class="w-10 h-10 rounded-xl flex items-center justify-center font-black text-white shadow-sm shrink-0" style="background-color: ${item.color || '#6366f1'}">
                                         ${item.word ? item.word[0] : '?'}
                                     </div>
                                     <div>
-                                        <div class="font-bold text-slate-800">${item.word}</div>
-                                        <div class="text-[11px] text-slate-400">${timeStr}</div>
+                                        <div class="font-bold text-slate-800 flex items-center flex-wrap">
+                                            ${weekBadge}<span>${escapeHtml(item.word || '')}</span>${identityBadge}
+                                        </div>
+                                        <div class="text-[11px] text-slate-400 mt-0.5">${timeStr}</div>
                                     </div>
                                 </div>
                             </td>
@@ -734,7 +907,8 @@
 
             if (hovered) {
                 moodCanvas.style.cursor = 'pointer';
-                document.getElementById('tooltip-word').textContent = hovered.data.word;
+                const nameTag = (showStudentNames && hovered.data.studentName) ? ` (${hovered.data.studentName})` : '';
+                document.getElementById('tooltip-word').textContent = hovered.data.word + nameTag;
                 const noteEl = document.getElementById('tooltip-note');
                 if (hovered.data.note) {
                     noteEl.textContent = `「${hovered.data.note}」`;
@@ -756,29 +930,237 @@
         });
 
         // 視窗大小改變時重繪畫布
-        window.addEventListener('resize', drawScatterCanvas);
+        window.addEventListener('resize', () => {
+            drawScatterCanvas();
+            if (trackedStudentId) renderStudentTracking(trackedStudentId);
+        });
 
         // 8. 頁面切換與彈窗控制函式 (掛載至 window 供 HTML onclick 呼叫)
         window.switchTab = (tab) => {
-            const checkinView = document.getElementById('view-checkin');
-            const dashView = document.getElementById('view-dashboard');
-            const tabCheckin = document.getElementById('tab-checkin');
-            const tabDash = document.getElementById('tab-dashboard');
+            const views = {
+                checkin: document.getElementById('view-checkin'),
+                dashboard: document.getElementById('view-dashboard'),
+                tracking: document.getElementById('view-tracking')
+            };
+            const tabs = {
+                checkin: document.getElementById('tab-checkin'),
+                dashboard: document.getElementById('tab-dashboard'),
+                tracking: document.getElementById('tab-tracking')
+            };
 
-            if (tab === 'checkin') {
-                checkinView.classList.remove('hidden');
-                dashView.classList.add('hidden');
-                tabCheckin.className = "flex items-center gap-1.5 px-4 py-2 rounded-full text-sm font-bold transition-all bg-indigo-600 text-white shadow-md";
-                tabDash.className = "flex items-center gap-1.5 px-4 py-2 rounded-full text-sm font-bold transition-all text-slate-500 hover:bg-slate-100";
-            } else {
-                checkinView.classList.add('hidden');
-                dashView.classList.remove('hidden');
-                tabDash.className = "flex items-center gap-1.5 px-4 py-2 rounded-full text-sm font-bold transition-all bg-indigo-600 text-white shadow-md";
-                tabCheckin.className = "flex items-center gap-1.5 px-4 py-2 rounded-full text-sm font-bold transition-all text-slate-500 hover:bg-slate-100";
-                // 確保切換顯示後立即繪製畫布
+            const activeCls = "flex items-center gap-1.5 px-3 sm:px-4 py-2 rounded-full text-xs sm:text-sm font-bold transition-all bg-indigo-600 text-white shadow-md";
+            const inactiveCls = "flex items-center gap-1.5 px-3 sm:px-4 py-2 rounded-full text-xs sm:text-sm font-bold transition-all text-slate-500 hover:bg-slate-100";
+
+            Object.keys(views).forEach(key => {
+                if (key === tab) {
+                    views[key].classList.remove('hidden');
+                    tabs[key].className = activeCls;
+                } else {
+                    views[key].classList.add('hidden');
+                    tabs[key].className = inactiveCls;
+                }
+            });
+
+            if (tab === 'dashboard') {
                 setTimeout(drawScatterCanvas, 50);
+            } else if (tab === 'tracking') {
+                updateStudentDropdown();
+                // 若本機有記憶學生學號，自動預選方便查看自己的趨勢
+                const defaultId = trackedStudentId || document.getElementById('student-id').value.trim();
+                if (defaultId) {
+                    document.getElementById('track-student-input').value = defaultId;
+                    setTimeout(() => renderStudentTracking(defaultId), 50);
+                }
             }
         };
+
+        // 更新「學期追蹤」頁面的學生下拉選單
+        function updateStudentDropdown() {
+            const select = document.getElementById('track-student-select');
+            if (!select) return;
+            const currentVal = select.value;
+
+            const studentMap = new Map();
+            moodHistory.forEach(item => {
+                if (item.studentId) {
+                    studentMap.set(item.studentId, item.studentName || '未填姓名');
+                }
+            });
+
+            const sortedStudents = Array.from(studentMap.entries()).sort((a, b) => a[0].localeCompare(b[0]));
+            select.innerHTML = '<option value="">-- 選擇已打卡學生 --</option>' +
+                sortedStudents.map(([id, name]) => `<option value="${escapeHtml(id)}">${escapeHtml(id)} - ${escapeHtml(name)}</option>`).join('');
+
+            if (currentVal && studentMap.has(currentVal)) {
+                select.value = currentVal;
+            }
+        }
+
+        window.onSelectTrackedStudent = (val) => {
+            document.getElementById('track-student-input').value = val;
+            renderStudentTracking(val);
+        };
+
+        // 渲染單一學生的整學期情緒追蹤圖表與明細
+        window.renderStudentTracking = (studentIdQuery) => {
+            trackedStudentId = (studentIdQuery || '').trim();
+            const records = moodHistory
+                .filter(item => (item.studentId || '').toLowerCase() === trackedStudentId.toLowerCase())
+                .sort((a, b) => {
+                    const wA = a.week || 'W00';
+                    const wB = b.week || 'W00';
+                    if (wA !== wB) return wA.localeCompare(wB);
+                    const tA = a.timestamp?.toMillis ? a.timestamp.toMillis() : 0;
+                    const tB = b.timestamp?.toMillis ? b.timestamp.toMillis() : 0;
+                    return tA - tB;
+                });
+
+            const nameEl = document.getElementById('track-info-name');
+            const countEl = document.getElementById('track-info-count');
+            const quadEl = document.getElementById('track-info-quad');
+            const wordEl = document.getElementById('track-info-word');
+            const tbody = document.getElementById('tracking-table-body');
+
+            if (!trackedStudentId || records.length === 0) {
+                nameEl.textContent = trackedStudentId ? `查無學號 ${trackedStudentId}` : '尚未選擇';
+                countEl.textContent = '0 筆';
+                quadEl.textContent = '--';
+                wordEl.textContent = '--';
+                tbody.innerHTML = `<tr><td colspan="5" class="px-5 py-10 text-center text-slate-400 italic">${trackedStudentId ? '找不到該學號的打卡紀錄' : '請先從上方選擇或輸入學生學號'}</td></tr>`;
+                drawTrackingChart([]);
+                return;
+            }
+
+            const studentName = records[records.length - 1].studentName || '';
+            nameEl.textContent = `${trackedStudentId} ${studentName}`;
+            countEl.textContent = `${records.length} 筆`;
+
+            // 統計最常出現情緒與象限
+            const wordCounts = {};
+            const quadCounts = {};
+            records.forEach(r => {
+                wordCounts[r.word] = (wordCounts[r.word] || 0) + 1;
+                const qName = getQuadrantInfo(r.x ?? 0, r.y ?? 0).label.split(' ')[0];
+                quadCounts[qName] = (quadCounts[qName] || 0) + 1;
+            });
+            wordEl.textContent = Object.entries(wordCounts).sort((a, b) => b[1] - a[1])[0][0];
+            quadEl.textContent = Object.entries(quadCounts).sort((a, b) => b[1] - a[1])[0][0];
+
+            // 渲染歷次明細
+            tbody.innerHTML = records.map(r => {
+                const dateStr = r.timestamp?.seconds
+                    ? new Date(r.timestamp.seconds * 1000).toLocaleDateString('zh-TW')
+                    : '今日';
+                const qInfo = getQuadrantInfo(r.x ?? 0, r.y ?? 0);
+                return `
+                    <tr class="hover:bg-slate-50">
+                        <td class="px-5 py-3 font-bold text-indigo-600">${escapeHtml(r.week || '--')}</td>
+                        <td class="px-5 py-3 text-slate-500">${dateStr}</td>
+                        <td class="px-5 py-3 font-bold text-slate-800">${escapeHtml(r.word)}</td>
+                        <td class="px-5 py-3"><span class="text-xs font-bold px-2 py-0.5 rounded-full ${qInfo.badgeClass}">${qInfo.label.split(' ')[0]}</span></td>
+                        <td class="px-5 py-3 text-slate-600 italic">${r.note ? `「${escapeHtml(r.note)}」` : '--'}</td>
+                    </tr>
+                `;
+            }).join('');
+
+            drawTrackingChart(records);
+        };
+
+        // 繪製學生整學期雙折線趨勢圖
+        function drawTrackingChart(records) {
+            const canvas = document.getElementById('tracking-canvas');
+            const container = document.getElementById('tracking-canvas-container');
+            if (!canvas || !container || container.offsetParent === null) return;
+
+            const dpr = window.devicePixelRatio || 1;
+            const rect = container.getBoundingClientRect();
+            canvas.width = rect.width * dpr;
+            canvas.height = rect.height * dpr;
+
+            const ctx = canvas.getContext('2d');
+            ctx.scale(dpr, dpr);
+            const w = rect.width;
+            const h = rect.height;
+            const padL = 36, padR = 24, padT = 24, padB = 34;
+            const plotW = w - padL - padR;
+            const plotH = h - padT - padB;
+
+            ctx.clearRect(0, 0, w, h);
+
+            // 繪製水平刻度線 (-5 到 +5)
+            ctx.font = 'bold 10px Inter, sans-serif';
+            ctx.textAlign = 'right';
+            ctx.textBaseline = 'middle';
+            [-5, -2.5, 0, 2.5, 5].forEach(val => {
+                const y = padT + ((5 - val) / 10) * plotH;
+                ctx.strokeStyle = val === 0 ? '#94a3b8' : '#e2e8f0';
+                ctx.lineWidth = val === 0 ? 1.5 : 1;
+                ctx.beginPath();
+                ctx.moveTo(padL, y);
+                ctx.lineTo(w - padR, y);
+                ctx.stroke();
+
+                ctx.fillStyle = '#94a3b8';
+                ctx.fillText(val > 0 ? `+${val}` : `${val}`, padL - 8, y);
+            });
+
+            if (records.length === 0) {
+                ctx.fillStyle = '#94a3b8';
+                ctx.font = 'bold 13px "Noto Sans TC", sans-serif';
+                ctx.textAlign = 'center';
+                ctx.fillText('尚無可繪製的學期趨勢數據', w / 2, h / 2);
+                return;
+            }
+
+            const getX = (idx) => records.length === 1 ? padL + plotW / 2 : padL + (idx / (records.length - 1)) * plotW;
+            const getY = (val) => padT + ((5 - val) / 10) * plotH;
+
+            // 繪製折線函式 (X: 愉悅度, Y: 活力度)
+            const drawSeries = (key, strokeColor) => {
+                ctx.strokeStyle = strokeColor;
+                ctx.lineWidth = 3;
+                ctx.lineJoin = 'round';
+                ctx.beginPath();
+                records.forEach((r, idx) => {
+                    // 將網格座標 (-5 ~ +4) 映射到 -5 ~ +5 區間
+                    const score = (r[key] ?? 0) + 0.5;
+                    const px = getX(idx);
+                    const py = getY(score);
+                    if (idx === 0) ctx.moveTo(px, py);
+                    else ctx.lineTo(px, py);
+                });
+                ctx.stroke();
+
+                records.forEach((r, idx) => {
+                    const score = (r[key] ?? 0) + 0.5;
+                    const px = getX(idx);
+                    const py = getY(score);
+                    ctx.beginPath();
+                    ctx.arc(px, py, 5, 0, Math.PI * 2);
+                    ctx.fillStyle = strokeColor;
+                    ctx.fill();
+                    ctx.lineWidth = 2;
+                    ctx.strokeStyle = '#ffffff';
+                    ctx.stroke();
+                });
+            };
+
+            drawSeries('x', '#f59e0b'); // 愉悅度 (琥珀黃)
+            drawSeries('y', '#6366f1'); // 活力度 (靛藍)
+
+            // X 軸週次與情緒標籤
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'top';
+            records.forEach((r, idx) => {
+                const px = getX(idx);
+                ctx.fillStyle = '#475569';
+                ctx.font = 'bold 10px Inter, sans-serif';
+                ctx.fillText(r.week || `#${idx + 1}`, px, h - padB + 8);
+                ctx.fillStyle = '#94a3b8';
+                ctx.font = '10px "Noto Sans TC", sans-serif';
+                ctx.fillText(r.word || '', px, h - padB + 20);
+            });
+        }
 
         window.toggleEditRoom = (editing) => {
             document.getElementById('room-display').classList.toggle('hidden', editing);
@@ -851,17 +1233,23 @@
                 return;
             }
 
-            const headers = ['打卡時間', '活動房間', '所屬象限', '情緒詞彙', '愉悅度(X)', '活力度(Y)', '補充原因'];
+            const headers = ['打卡時間', '活動房間', '週次', '學號/座號', '學生姓名', '所屬象限', '情緒詞彙', '愉悅度(X)', '活力度(Y)', '補充原因'];
             const rows = moodHistory.map(item => {
                 const dateStr = item.timestamp?.seconds
                     ? new Date(item.timestamp.seconds * 1000).toLocaleString('zh-TW', { hour12: false })
                     : new Date().toLocaleString('zh-TW', { hour12: false });
                 const quadLabel = getQuadrantInfo(item.x ?? 0, item.y ?? 0).label;
+                const safeWeek = `"${(item.week || '').replace(/"/g, '""')}"`;
+                const safeId = `"${(item.studentId || '').replace(/"/g, '""')}"`;
+                const safeName = `"${(item.studentName || '').replace(/"/g, '""')}"`;
                 const safeWord = `"${(item.word || '').replace(/"/g, '""')}"`;
                 const safeNote = `"${(item.note || '').replace(/"/g, '""')}"`;
                 return [
                     `"${dateStr}"`,
                     `"${currentRoomId}"`,
+                    safeWeek,
+                    safeId,
+                    safeName,
                     `"${quadLabel}"`,
                     safeWord,
                     item.x ?? 0,
@@ -886,6 +1274,7 @@
 
         // 啟動初始化
         lucide.createIcons();
+        initStudentProfileAndWeeks();
         initGrid();
         renderWordButtons();
     </script>
