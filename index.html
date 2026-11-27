@@ -168,8 +168,13 @@
                 <div class="flex-1 bg-white p-6 sm:p-8 rounded-3xl shadow-md border border-slate-100 flex flex-col">
                     <div class="flex flex-wrap justify-between items-center gap-4 mb-6">
                         <div>
-                            <h2 class="text-2xl font-black text-slate-800">全班情緒氣象圖</h2>
-                            <p class="text-sm text-slate-500 mt-1">活動房間：<span id="dash-room-text" class="font-bold text-indigo-600">SEL-ROOM</span>（目前已收到 <span id="dash-count-text" class="font-bold text-slate-800">0</span> 筆回饋）</p>
+                            <div class="flex items-center gap-2.5 flex-wrap">
+                                <h2 class="text-2xl font-black text-slate-800">全班情緒氣象圖</h2>
+                                <select id="dash-week-select" onchange="onChangeDashWeek(this.value)" class="px-3 py-1 rounded-full bg-indigo-50 border border-indigo-200 text-xs font-black text-indigo-700 focus:ring-2 focus:ring-indigo-500 outline-none cursor-pointer">
+                                    <!-- 由 JS 動態生成 W01 ~ W20 -->
+                                </select>
+                            </div>
+                            <p class="text-sm text-slate-500 mt-1">活動房間：<span id="dash-room-text" class="font-bold text-indigo-600">SEL-ROOM</span>（<span id="dash-week-label" class="font-bold text-slate-700">W01</span> 共收到 <span id="dash-count-text" class="font-bold text-slate-800">0</span> 筆回饋）</p>
                         </div>
                         <button onclick="toggleQRModal(true)" class="bg-slate-900 text-white px-5 py-3 rounded-2xl hover:bg-slate-800 flex items-center gap-2 shadow-lg transition-transform active:scale-95 text-sm font-bold">
                             <i data-lucide="qr-code" class="w-5 h-5"></i> 顯示參與 QR Code
@@ -190,24 +195,24 @@
                 <!-- 右側統計側邊欄 -->
                 <div class="w-full lg:w-80 flex flex-col gap-6">
                     <div class="bg-indigo-600 text-white p-6 rounded-3xl shadow-xl shadow-indigo-100">
-                        <p class="text-xs opacity-80 font-bold tracking-widest uppercase mb-1">本場最普遍的心情</p>
+                        <p class="text-xs opacity-80 font-bold tracking-widest uppercase mb-1">當週最普遍的心情</p>
                         <h3 id="top-mood-text" class="text-4xl font-black tracking-tight">尚無資料</h3>
                         <div class="mt-5 flex items-center gap-2.5 bg-white/15 p-3.5 rounded-2xl border border-white/10">
                             <i data-lucide="users" class="w-5 h-5"></i>
-                            <span class="text-sm font-bold"><span id="sidebar-count-text">0</span> 人已參與打卡</span>
+                            <span class="text-sm font-bold"><span id="sidebar-count-text">0</span> 人已參與當週打卡</span>
                         </div>
                     </div>
 
-                    <!-- 新增：今日最多人的象限卡片 -->
+                    <!-- 當週最多人的象限卡片 -->
                     <div class="bg-white p-6 rounded-3xl shadow-sm border border-slate-100">
                         <p class="text-xs text-slate-400 font-bold tracking-widest uppercase mb-2 flex items-center gap-1.5">
-                            <i data-lucide="pie-chart" class="w-3.5 h-3.5 text-indigo-500"></i> 今日最多人的象限
+                            <i data-lucide="pie-chart" class="w-3.5 h-3.5 text-indigo-500"></i> 當週最多人的象限
                         </p>
                         <div class="flex items-center gap-3">
                             <div id="top-quad-dot" class="w-4 h-4 rounded-full bg-slate-200 shrink-0"></div>
-                            <h3 id="top-quad-text" class="text-xl font-black text-slate-800">尚無今日資料</h3>
+                            <h3 id="top-quad-text" class="text-xl font-black text-slate-800">尚無當週資料</h3>
                         </div>
-                        <p id="top-quad-sub" class="text-xs text-slate-500 mt-1.5">今日累積 0 筆打卡紀錄</p>
+                        <p id="top-quad-sub" class="text-xs text-slate-500 mt-1.5">當週累積 0 筆打卡紀錄</p>
                     </div>
 
                     <div class="bg-white p-6 rounded-3xl shadow-sm border border-slate-100 flex-1 space-y-4">
@@ -241,7 +246,7 @@
             <div class="bg-white rounded-3xl shadow-sm border border-slate-100 overflow-hidden">
                 <div class="p-6 bg-slate-50/80 border-b border-slate-100 flex flex-wrap justify-between items-center gap-3">
                     <div class="flex items-center gap-3">
-                        <h3 class="font-bold text-slate-800">最新打卡動態流</h3>
+                        <h3 class="font-bold text-slate-800">當週打卡動態流</h3>
                         <span class="text-[11px] bg-emerald-100 text-emerald-700 px-3 py-1 rounded-full font-bold flex items-center gap-1.5">
                             <span class="w-2 h-2 rounded-full bg-emerald-500 animate-ping"></span> 即時同步中
                         </span>
@@ -440,6 +445,7 @@
         let canvasPoints = []; // 儲存畫布上每個點的螢幕座標以供滑鼠懸浮互動
         let showStudentNames = false; // 教師模式開關：預設隱藏姓名保護隱私
         let trackedStudentId = '';
+        let currentDashWeek = 'W01'; // 即時看板目前檢視的週次
 
         // 顯示提示訊息
         function showToast(msg) {
@@ -452,12 +458,20 @@
         // 初始化週次選單與自動帶入已記憶的學生資料
         function initStudentProfileAndWeeks() {
             const weekSelect = document.getElementById('week-select');
+            const dashWeekSelect = document.getElementById('dash-week-select');
             for (let w = 1; w <= 20; w++) {
                 const wTag = `W${String(w).padStart(2, '0')}`;
                 const opt = document.createElement('option');
                 opt.value = wTag;
                 opt.textContent = `第 ${w} 週 (${wTag})`;
                 weekSelect.appendChild(opt);
+
+                if (dashWeekSelect) {
+                    const dashOpt = document.createElement('option');
+                    dashOpt.value = wTag;
+                    dashOpt.textContent = `第 ${w} 週 (${wTag})`;
+                    dashWeekSelect.appendChild(dashOpt);
+                }
             }
 
             // 讀取本機記憶的學號與姓名
@@ -467,8 +481,13 @@
                 const savedWeek = localStorage.getItem('sel_last_week');
                 if (savedId) document.getElementById('student-id').value = savedId;
                 if (savedName) document.getElementById('student-name').value = savedName;
-                if (savedWeek) weekSelect.value = savedWeek;
+                if (savedWeek) {
+                    weekSelect.value = savedWeek;
+                    currentDashWeek = savedWeek;
+                }
             } catch (e) { /* 忽略無痕模式限制 */ }
+
+            if (dashWeekSelect) dashWeekSelect.value = currentDashWeek;
         }
 
         // 4. 初始化身份驗證與資料監聽
@@ -645,10 +664,13 @@
                     timestamp: serverTimestamp()
                 });
 
-                // 重置表單並切換至看板
+                // 重置表單並切換至看板（同步看板週次為剛打卡的當週）
                 selectedWord = null;
                 document.getElementById('custom-mood-word').value = '';
                 document.getElementById('mood-note').value = '';
+                currentDashWeek = weekVal;
+                const dashWeekSelect = document.getElementById('dash-week-select');
+                if (dashWeekSelect) dashWeekSelect.value = currentDashWeek;
                 renderWordButtons();
                 updateSubmitButton();
                 showToast(`${studentNameVal} (${weekVal}) 打卡成功！`);
@@ -658,6 +680,12 @@
                 showToast("送出失敗，請檢查網路連線或資料庫權限");
                 updateSubmitButton();
             }
+        };
+
+        // 切換即時看板顯示的週次
+        window.onChangeDashWeek = (weekVal) => {
+            currentDashWeek = weekVal;
+            updateDashboardUI();
         };
 
         // 切換看板姓名顯示/隱藏 (保護大螢幕隱私)
@@ -675,44 +703,41 @@
             updateDashboardUI();
         };
 
-        // 7. 更新即時看板與繪製 Canvas 四象限散佈圖
+        // 7. 更新即時看板與繪製 Canvas 四象限散佈圖（僅顯示當週資料）
         function updateDashboardUI() {
-            document.getElementById('dash-count-text').textContent = moodHistory.length;
-            document.getElementById('sidebar-count-text').textContent = moodHistory.length;
+            const weeklyHistory = moodHistory.filter(item => (item.week || 'W01') === currentDashWeek);
+
+            document.getElementById('dash-week-label').textContent = currentDashWeek;
+            document.getElementById('dash-count-text').textContent = weeklyHistory.length;
+            document.getElementById('sidebar-count-text').textContent = weeklyHistory.length;
             updateStudentDropdown();
             if (trackedStudentId) renderStudentTracking(trackedStudentId);
 
-            // 計算本場最普遍的心情詞彙
+            // 計算當週最普遍的心情詞彙
             const topMoodEl = document.getElementById('top-mood-text');
-            if (moodHistory.length === 0) {
+            if (weeklyHistory.length === 0) {
                 topMoodEl.textContent = '尚無資料';
             } else {
                 const counts = {};
-                moodHistory.forEach(item => {
+                weeklyHistory.forEach(item => {
                     if (item.word) counts[item.word] = (counts[item.word] || 0) + 1;
                 });
                 const sortedWords = Object.entries(counts).sort((a, b) => b[1] - a[1]);
                 topMoodEl.textContent = sortedWords.length > 0 ? sortedWords[0][0] : '尚無資料';
             }
 
-            // 計算「今日最多人的象限」
+            // 計算「當週最多人的象限」
             const quadDot = document.getElementById('top-quad-dot');
             const quadText = document.getElementById('top-quad-text');
             const quadSub = document.getElementById('top-quad-sub');
-            const todayStr = new Date().toDateString();
 
-            const todayItems = moodHistory.filter(item => {
-                if (!item.timestamp?.seconds) return true; // 剛送出尚未同步伺服器時間的算今日
-                return new Date(item.timestamp.seconds * 1000).toDateString() === todayStr;
-            });
-
-            if (todayItems.length === 0) {
+            if (weeklyHistory.length === 0) {
                 quadDot.className = 'w-4 h-4 rounded-full bg-slate-200 shrink-0';
-                quadText.textContent = '尚無今日資料';
-                quadSub.textContent = '今日累積 0 筆打卡紀錄';
+                quadText.textContent = '尚無當週資料';
+                quadSub.textContent = `${currentDashWeek} 累積 0 筆打卡紀錄`;
             } else {
                 const quadCounts = { yellow: 0, red: 0, blue: 0, green: 0 };
-                todayItems.forEach(item => {
+                weeklyHistory.forEach(item => {
                     const qKey = getQuadrantInfo(item.x ?? 0, item.y ?? 0).key;
                     quadCounts[qKey] = (quadCounts[qKey] || 0) + 1;
                 });
@@ -726,15 +751,15 @@
 
                 quadDot.className = `w-4 h-4 rounded-full ${quadMeta.dot} shrink-0 shadow-sm`;
                 quadText.textContent = quadMeta.name;
-                quadSub.textContent = `今日共 ${todayItems.length} 筆，佔 ${topQuadCount} 筆 (${Math.round((topQuadCount / todayItems.length) * 100)}%)`;
+                quadSub.textContent = `${currentDashWeek} 共 ${weeklyHistory.length} 筆，佔 ${topQuadCount} 筆 (${Math.round((topQuadCount / weeklyHistory.length) * 100)}%)`;
             }
 
-            // 更新最新動態表格
+            // 更新當週動態表格
             const tbody = document.getElementById('history-table-body');
-            if (moodHistory.length === 0) {
-                tbody.innerHTML = `<tr><td class="px-6 py-16 text-center text-slate-400 italic font-medium">尚無打卡記錄，請邀請台下參與者掃碼打卡...</td></tr>`;
+            if (weeklyHistory.length === 0) {
+                tbody.innerHTML = `<tr><td class="px-6 py-16 text-center text-slate-400 italic font-medium">${currentDashWeek} 尚無打卡記錄，請邀請台下參與者掃碼打卡...</td></tr>`;
             } else {
-                tbody.innerHTML = moodHistory.map(item => {
+                tbody.innerHTML = weeklyHistory.map(item => {
                     const timeStr = item.timestamp?.seconds 
                         ? new Date(item.timestamp.seconds * 1000).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) 
                         : '剛剛';
@@ -765,7 +790,7 @@
                 }).join('');
             }
 
-            drawScatterCanvas();
+            drawScatterCanvas(weeklyHistory);
         }
 
         function escapeHtml(text) {
@@ -774,7 +799,8 @@
             return div.innerHTML;
         }
 
-        function drawScatterCanvas() {
+        function drawScatterCanvas(itemsToDraw) {
+            const dataList = itemsToDraw || moodHistory.filter(item => (item.week || 'W01') === currentDashWeek);
             const canvas = document.getElementById('mood-canvas');
             const container = document.getElementById('canvas-container');
             if (!canvas || !container || container.offsetParent === null) return;
@@ -843,9 +869,9 @@
             ctx.textAlign = 'right';
             ctx.fillText('愉快', w - 10, halfH - 8);
 
-            // 繪製參與者情緒圓點
+            // 繪製參與者情緒圓點（僅繪製當週資料）
             canvasPoints = [];
-            moodHistory.forEach((item, idx) => {
+            dataList.forEach((item, idx) => {
                 // 將 -5 ~ +4 的網格座標轉換為畫布像素位置 (加上微小隨機偏移避免完全重疊)
                 const normX = (item.x + 0.5) / 5.2; // -1 到 1
                 const normY = (item.y + 0.5) / 5.2; // -1 到 1
