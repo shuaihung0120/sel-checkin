@@ -39,7 +39,7 @@
             <div>
                 <div class="flex items-center gap-2">
                     <h1 class="text-lg font-black text-slate-800 leading-none">SEL 即時情緒看板</h1>
-                    <span id="header-room-badge" class="bg-indigo-100 text-indigo-700 text-[11px] px-2.5 py-0.5 rounded-full font-bold">房間: SEL_ROOM</span>
+                    <span id="header-room-badge" class="bg-indigo-100 text-indigo-700 text-[11px] px-2.5 py-0.5 rounded-full font-bold">房間: SEL-ROOM</span>
                 </div>
         <nav class="flex gap-1.5 sm:gap-2">
             <button id="tab-checkin" onclick="switchTab('checkin')" class="flex items-center gap-1.5 px-3 sm:px-4 py-2 rounded-full text-xs sm:text-sm font-bold transition-all bg-indigo-600 text-white shadow-md">
@@ -64,13 +64,13 @@
                 <div class="bg-white p-2 rounded-2xl border border-slate-200 flex items-center gap-2 shadow-sm">
                     <i data-lucide="settings" class="w-4 h-4 text-slate-400 ml-2"></i>
                     <div id="room-display" class="flex items-center gap-2 pr-2">
-                        <span class="text-sm font-medium text-slate-600">活動房間：<span id="current-room-text" class="font-bold text-indigo-600">SEL_ROOM</span></span>
+                        <span class="text-sm font-medium text-slate-600">活動房間：<span id="current-room-text" class="font-bold text-indigo-600">SEL-ROOM</span></span>
                         <button onclick="toggleEditRoom(true)" class="p-1 text-slate-400 hover:text-indigo-600 rounded-lg hover:bg-slate-50 transition-colors" title="修改房間代碼">
                             <i data-lucide="edit-2" class="w-3.5 h-3.5"></i>
                         </button>
                     </div>
                     <div id="room-edit" class="hidden flex items-center gap-1.5">
-                        <input id="room-input" type="text" value="SEL_ROOM" placeholder="輸入房間代碼" class="bg-slate-50 border border-indigo-200 px-2.5 py-1 text-sm rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none w-36 font-bold uppercase">
+                        <input id="room-input" type="text" value="SEL-ROOM" placeholder="輸入房間代碼" class="bg-slate-50 border border-indigo-200 px-2.5 py-1 text-sm rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none w-36 font-bold uppercase">
                         <button onclick="saveRoomId()" class="bg-emerald-600 text-white p-1.5 rounded-lg hover:bg-emerald-700 transition-colors">
                             <i data-lucide="check" class="w-4 h-4"></i>
                         </button>
@@ -169,7 +169,7 @@
                     <div class="flex flex-wrap justify-between items-center gap-4 mb-6">
                         <div>
                             <h2 class="text-2xl font-black text-slate-800">全班情緒氣象圖</h2>
-                            <p class="text-sm text-slate-500 mt-1">活動房間：<span id="dash-room-text" class="font-bold text-indigo-600">SEL_ROOM</span>（目前已收到 <span id="dash-count-text" class="font-bold text-slate-800">0</span> 筆回饋）</p>
+                            <p class="text-sm text-slate-500 mt-1">活動房間：<span id="dash-room-text" class="font-bold text-indigo-600">SEL-ROOM</span>（目前已收到 <span id="dash-count-text" class="font-bold text-slate-800">0</span> 筆回饋）</p>
                         </div>
                         <button onclick="toggleQRModal(true)" class="bg-slate-900 text-white px-5 py-3 rounded-2xl hover:bg-slate-800 flex items-center gap-2 shadow-lg transition-transform active:scale-95 text-sm font-bold">
                             <i data-lucide="qr-code" class="w-5 h-5"></i> 顯示參與 QR Code
@@ -281,7 +281,7 @@
                         <select id="track-student-select" onchange="onSelectTrackedStudent(this.value)" class="flex-1 md:w-56 px-4 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm font-bold text-slate-700 focus:ring-2 focus:ring-indigo-500 outline-none">
                             <option value="">-- 選擇已打卡學生 --</option>
                         </select>
-                        <input id="track-student-input" type="text" placeholder="或直接輸入班級座號查詢" oninput="renderStudentTracking(this.value)" class="flex-1 md:w-44 px-4 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm font-bold text-slate-700 focus:ring-2 focus:ring-indigo-500 outline-none">
+                        <input id="track-student-input" type="text" placeholder="或直接輸入學號查詢" oninput="renderStudentTracking(this.value)" class="flex-1 md:w-44 px-4 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm font-bold text-slate-700 focus:ring-2 focus:ring-indigo-500 outline-none">
                     </div>
                 </div>
 
@@ -430,7 +430,7 @@
 
         // 3. 應用程式狀態變數
         let currentUser = null;
-        let currentRoomId = 'DEFAULT_ROOM';
+        let currentRoomId = 'SEL-ROOM';
         let unsubscribeSnapshot = null;
         let moodHistory = [];
         let selectedCoords = { x: 2, y: 2 }; // 預設在黃色象限
@@ -877,12 +877,15 @@
                 ctx.strokeStyle = '#ffffff';
                 ctx.stroke();
 
-                // 圓點內顯示情緒第一個字
+                // 圓點內顯示學生名稱或暱稱的第一個字（若無則顯示情緒第一個字）
+                const displayChar = (item.studentName && item.studentName.trim()) 
+                    ? item.studentName.trim()[0] 
+                    : (item.word ? item.word[0] : '');
                 ctx.fillStyle = '#ffffff';
                 ctx.font = 'bold 11px "Noto Sans TC", sans-serif';
                 ctx.textAlign = 'center';
                 ctx.textBaseline = 'middle';
-                ctx.fillText(item.word ? item.word[0] : '', px, py);
+                ctx.fillText(displayChar, px, py);
             });
         }
 
