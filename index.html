@@ -346,6 +346,21 @@
         </div>
     </div>
 
+    <!-- 清空房間數據確認彈窗 -->
+    <div id="clear-modal" class="hidden fixed inset-0 z-[150] flex items-center justify-center p-6 bg-slate-900/80 backdrop-blur-md">
+        <div class="bg-white p-8 rounded-[32px] shadow-2xl max-w-sm w-full text-center relative animate-fade-in">
+            <div class="w-16 h-16 bg-orange-100 rounded-full flex items-center justify-center mx-auto mb-4">
+                <i class="ph ph-broom text-3xl text-orange-500"></i>
+            </div>
+            <h3 class="text-2xl font-black text-slate-800 mb-2">確定清空數據？</h3>
+            <p class="text-slate-500 mb-6 text-sm">即將清空房間 <span id="clear-room-name" class="font-bold text-orange-500 tracking-widest"></span> 的所有紀錄。<br/>此操作無法復原，但房間會保留。</p>
+            <div class="flex gap-3">
+                <button onclick="closeClearModal()" class="flex-1 py-3 rounded-xl font-bold text-slate-600 bg-slate-100 hover:bg-slate-200 transition-colors">取消</button>
+                <button id="btn-confirm-clear" onclick="confirmClearRoomData()" class="flex-1 py-3 rounded-xl font-bold text-white bg-orange-500 hover:bg-orange-600 transition-colors shadow-md">確定清空</button>
+            </div>
+        </div>
+    </div>
+
     <!-- 自訂提示框容器 -->
     <div id="toast-container" class="fixed bottom-4 right-4 z-[200] flex flex-col gap-2"></div>
 
@@ -377,6 +392,7 @@
         let activeRooms = []; // 存放 Firebase 中的活躍房間列表
         let isAdminUnlocked = false;
         let roomToDelete = null; // 記錄準備刪除的房間 ID
+        let roomToClear = null; // 記錄準備清空數據的房間 ID
 
         let selectedCoord = null;
         let selectedWordObj = null;
@@ -608,7 +624,7 @@
                         <span><i class="ph ph-door-open mr-2"></i> ${r}</span>
                         ${r === currentRoomId ? '<span class="flex items-center gap-2 text-xs"><span class="w-2 h-2 rounded-full bg-green-500 animate-pulse"></span> 目前選擇</span>' : ''}
                     </button>
-                    ${r !== 'SEL-ROOM' ? `<button onclick="promptDeleteRoom('${r}', event)" class="p-3 text-slate-400 hover:text-red-500 hover:bg-red-50 rounded-lg transition-colors border border-transparent hover:border-red-100 shrink-0" title="刪除房間"><i class="ph ph-trash text-lg"></i></button>` : ''}
+                    ${r !== 'SEL-ROOM' ? `<button onclick="promptDeleteRoom('${r}', event)" class="p-3 text-slate-400 hover:text-red-500 hover:bg-red-50 rounded-lg transition-colors border border-transparent hover:border-red-100 shrink-0" title="刪除房間"><i class="ph ph-trash text-lg"></i></button>` : `<button onclick="promptClearRoomData('${r}', event)" class="p-3 text-slate-400 hover:text-orange-500 hover:bg-orange-50 rounded-lg transition-colors border border-transparent hover:border-orange-100 shrink-0" title="清空房間數據"><i class="ph ph-broom text-lg"></i></button>`}
                 </div>
             `).join('');
             if(activeRooms.length === 0) container.innerHTML = '<p class="text-xs text-slate-400">目前尚無紀錄</p>';
@@ -665,6 +681,50 @@
                     btn.classList.remove('opacity-50', 'cursor-not-allowed');
                 }
                 closeDeleteModal();
+            }
+        };
+
+        // --- 清空房間數據邏輯 ---
+        window.promptClearRoomData = (rId, event) => {
+            event.stopPropagation(); // 防止觸發進入房間
+            roomToClear = rId;
+            const nameEl = document.getElementById('clear-room-name');
+            const modal = document.getElementById('clear-modal');
+            if(nameEl) nameEl.textContent = rId;
+            if(modal) modal.classList.remove('hidden');
+        };
+
+        window.closeClearModal = () => {
+            roomToClear = null;
+            const modal = document.getElementById('clear-modal');
+            if(modal) modal.classList.add('hidden');
+        };
+
+        window.confirmClearRoomData = async () => {
+            if(!roomToClear) return;
+            const btn = document.getElementById('btn-confirm-clear');
+            if(btn) {
+                btn.textContent = '清空中...';
+                btn.classList.add('opacity-50', 'cursor-not-allowed');
+            }
+
+            try {
+                // 僅清除該房間的所有數據，保留房間登錄
+                const colRef = collection(db, 'artifacts', appId, 'public', 'data', roomToClear);
+                const snapshot = await getDocs(colRef);
+                const deletePromises = snapshot.docs.map(d => deleteDoc(d.ref));
+                await Promise.all(deletePromises);
+
+                showToast(`房間 ${roomToClear} 的數據已成功清空！`);
+            } catch (err) {
+                console.error("Clear room error", err);
+                showToast("清空失敗，請確認權限或網路連線", true);
+            } finally {
+                if(btn) {
+                    btn.textContent = '確定清空';
+                    btn.classList.remove('opacity-50', 'cursor-not-allowed');
+                }
+                closeClearModal();
             }
         };
 
